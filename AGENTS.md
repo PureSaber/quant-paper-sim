@@ -35,11 +35,12 @@ Thin paper-trading CLI over the exact `quant-execution` v0.5.1 dependency.
 
 ## Commands
 
+按 README 的 Commands 安装锁定依赖。Studio 的 paper-sim 模板使用同一组 preflight、step、verify 命令。
+只检查现有账户时使用 preflight 和 verify。init、step 会写入状态，status 可重建投影，测试写入请使用独立临时目录。
+
 ```bash
-pip install -e ".[dev]"
-quant-paper init --config configs/default.yaml
-quant-paper step --config configs/default.yaml
-quant-paper status --config configs/default.yaml
+quant-paper preflight --config configs/default.yaml
+python -m pytest -q tests/test_preflight.py tests/test_recovery.py
 ruff check src tests
 pytest --cov=quant_paper_sim --cov-branch --cov-report=term-missing --cov-fail-under=80 -q
 ```
