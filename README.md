@@ -1,5 +1,15 @@
 # quant-paper-sim
 
+## 先检查，再决定是否写入
+
+在仓库根目录按 [Commands](#commands) 安装本仓锁定的执行引擎 v0.5.1。
+默认配置读取随仓信号和证券目录样例，账户目录为 `state`。先运行
+`quant-paper preflight --config configs/default.yaml`，查看信号、费用、品种与历史状态检查结果。
+已有账户先用 `verify` 核对原始日志与投影，`status` 在需要时会重建投影。
+
+**Studio** 的模拟盘步进模板 `paper-sim` 连接 preflight、step 和 verify。
+在 Studio 为 `quant-paper-sim` 指定本仓解释器。四 ETF 的每日任务由 quant-pipeline 单独配置。
+
 `quant-paper-sim`v0.2.2 is a thin, deterministic CLI adapter over
 [`quant-execution`](https://github.com/PureSaber/quant-execution) annotated tag`v0.5.1`
 (peeled commit`15e4e5c9dbaf2fe9b438732b2e94db295d5ea58c`). It does not
@@ -17,10 +27,21 @@ python -m pip install --no-deps -r requirements.lock
 python -m pip check
 python -m pip install --no-deps --no-build-isolation -e .
 python -m pip check
+quant-paper preflight --config configs/default.yaml
+```
+
+仅在全新、空白的样例账户目录中执行以下建账和步进。检查已有账户只需使用对应配置运行 verify。
+
+```bash
 quant-paper init --config configs/default.yaml
 quant-paper step --config configs/default.yaml
+quant-paper verify --config configs/default.yaml
 quant-paper status --config configs/default.yaml
-quant-paper preflight --config configs/default.yaml
+```
+
+开发测试
+
+```bash
 python -m pytest --cov=quant_paper_sim --cov-branch --cov-report=json:coverage.json -q
 python -m coverage report --fail-under=80
 python tools/check_branch_coverage.py coverage.json --threshold 90 state execution engine
@@ -86,6 +107,8 @@ provenance explicitly.
 ## Authoritative state
 
 ### 低频账本核验、独立备份与恢复
+
+以下 paper.yaml 和 recovered.yaml 是用户自备的配置名。前者指向已有账户，后者使用相同账户参数和独立空目录。
 
 ```powershell
 quant-paper verify --config configs/paper.yaml
