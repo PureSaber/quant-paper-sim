@@ -97,6 +97,9 @@ def verify_state(config_path: Path) -> dict:
         raise StateError("authoritative execution log changed during verification")
     return {
         "replay_verified": True,
+        "replay_digests": {
+            key: manifest["files"][key] for key in ("nav.csv", "holdings.csv", "trades.json")
+        },
         "authoritative_sha256": log["content_sha256"],
         "journal_file_sha256": hashlib.sha256(payloads["execution_log.json"]).hexdigest(),
         "steps": len(log["steps"]),
