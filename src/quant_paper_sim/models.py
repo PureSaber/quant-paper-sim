@@ -17,6 +17,7 @@ class SignalBundle:
     targets: list[TargetPosition]
     regime_scale: float = 1.0
     cash_reserve: float = 0.05
+    regime_source: dict[str, str] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

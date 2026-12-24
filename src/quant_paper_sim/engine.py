@@ -191,7 +191,7 @@ def _step_record(
     step: dict[str, Any] = {
         "as_of": at.isoformat(),
         "trading_day": trading_day.isoformat(),
-        "signal_source": source,
+        "signal_source": {**source, **signals.regime_source},
         "targets": sorted(targets, key=lambda item: item["instrument_id"]),
         "regime_scale": format(decimal_value(signals.regime_scale, "regime_scale"), "f"),
         "cash_reserve": format(decimal_value(signals.cash_reserve, "cash_reserve"), "f"),
@@ -683,7 +683,7 @@ def preflight(config_path: Path) -> dict[str, Any]:
         "symbols": len(step["targets"]),
         "rows": len(step["targets"]),
         "config_sha256": config_hash,
-        "signal_source": source,
+        "signal_source": step["signal_source"],
         "input_sha256": step["input_sha256"],
         "instrument_catalog": catalog.execution_identity,
         "saved_state": {

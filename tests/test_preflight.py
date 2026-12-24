@@ -146,7 +146,7 @@ def test_preflight_regime_and_cli_failure(tmp_path, capsys):
     config, signal, state = paper_config(tmp_path)
     write_signal(signal, as_of="2026-07-28", targets=[("000001", 1.0, 10.0)])
     regime = tmp_path / "regime.json"
-    regime.write_text('{"position_scale":0.8}')
+    regime.write_text('{"as_of":"2026-07-28","position_scale":0.8}')
     cfg = yaml.safe_load(config.read_text())
     cfg["regime"] = {"path": str(regime)}
     config.write_text(yaml.safe_dump(cfg))
