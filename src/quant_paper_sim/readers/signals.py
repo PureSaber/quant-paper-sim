@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -63,7 +64,10 @@ def _regime_scale(value: object, field: str) -> float:
 def load_regime_scale(path: Path | None) -> float:
     if path is None:
         return 1.0
-    data = json.loads(path.read_text(encoding="utf-8"))
+    return _extract_scale(json.loads(path.read_text(encoding="utf-8")), path)
+
+
+def _extract_scale(data, path):
     if not isinstance(data, dict) or "position_scale" not in data:
         raise ValueError(f"regime file must contain position_scale: {path}")
     return _regime_scale(data["position_scale"], "position_scale")
@@ -178,9 +182,13 @@ def load_signals(cfg: dict, config_path: Path) -> SignalBundle:
     sig = cfg.get("signals") or {}
     regime_cfg = cfg.get("regime") or {}
     regime_path = regime_cfg.get("path")
-    regime_scale = load_regime_scale(
-        resolve_data_path(str(regime_path), config_path) if regime_path else None
-    )
+    payload = None
+    regime_scale = 1.0
+    if regime_path:
+        snapshot = resolve_data_path(str(regime_path), config_path)
+        raw = snapshot.read_bytes()
+        payload = json.loads(raw)
+        regime_scale = _extract_scale(payload, snapshot)
     if regime_cfg.get("override_scale") is not None:
         regime_scale = _regime_scale(regime_cfg["override_scale"], "regime.override_scale")
 
@@ -188,6 +196,32 @@ def load_signals(cfg: dict, config_path: Path) -> SignalBundle:
     source = str(sig.get("source", "yaml"))
     path = resolve_data_path(str(sig["path"]), config_path)
 
+    bundle = _load_targets(source, path, sig, cash_reserve, regime_scale)
+    if payload is not None:
+        from quant_paper_sim.execution import parse_as_of
+
+        decision, _ = parse_as_of(bundle.as_of)
+        max_age = regime_cfg.get("max_age_days", 0)
+        if type(max_age) is not int or max_age < 0:
+            raise ValueError("invalid regime.max_age_days")
+        for item in (payload, *payload.get("legs", {}).values()):
+            stamp, _ = parse_as_of(str(item.get("as_of", "")))
+            obs, _ = parse_as_of(str(item.get("observation_at", item["as_of"])))
+            available, _ = parse_as_of(str(item.get("available_at", item["as_of"])))
+            if not obs <= available <= decision or not obs <= stamp <= decision:
+                raise ValueError("future or inconsistent regime snapshot")
+            if (decision.date() - obs.date()).days > max_age:
+                raise ValueError("stale regime snapshot")
+        bundle.regime_source = {
+            "regime_as_of": payload["as_of"],
+            "regime_sha256": hashlib.sha256(raw).hexdigest(),
+        }
+        if regime_cfg.get("override_scale") is not None:
+            bundle.regime_source["regime_override"] = str(regime_scale)
+    return bundle
+
+
+def _load_targets(source, path, sig, cash_reserve, regime_scale):
     if source == "q5_csv":
         return load_q5_csv(path, sig.get("top_n", 10), cash_reserve, regime_scale)
     if source == "csv":
