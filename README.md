@@ -1,5 +1,7 @@
 # quant-paper-sim
 
+配置 regime.path 时，JSON 必须包含 as_of 和 position_scale。每条跨资产输入按自身日期校验。默认同日，regime.max_age_days 可设置最大自然日滞后。模拟步进的 signal_source 记录状态文件摘要和日期。示例流水线使用 Regime 的 configs/paper-demo.yaml，与随仓信号日期一致。
+
 ## 先检查，再决定是否写入
 
 在仓库根目录按 [Commands](#commands) 安装本仓锁定的执行引擎 v0.5.1。
